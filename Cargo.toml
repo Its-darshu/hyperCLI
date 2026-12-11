@@ -3,7 +3,12 @@ name = "hyperland-tools"
 version = "0.1.0"
 edition = "2021"
 authors = ["Its-darshu"]
-description = "Native Rust window switcher daemon and audio output popup for Hyprland"
+description = "Native Rust window switcher daemon, audio output popup, and Waybar slide animator for Hyprland"
+
+[lib]
+name = "waybar_slide"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
 
 [[bin]]
 name = "window-switcher"

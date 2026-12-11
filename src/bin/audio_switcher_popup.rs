@@ -23,7 +23,7 @@ struct WaybarPinner;
 impl WaybarPinner {
     fn pin() {
         let runtime_dir = env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
-        let pinned_file = PathBuf::from(&runtime_dir).join("waybar-pinned");
+        let pinned_file = PathBuf::from(&runtime_dir).join("waybar-popup-pin");
         let pid_file = PathBuf::from(&runtime_dir).join("waybar-autohide.pid");
 
         if let Ok(mut f) = fs::File::create(&pinned_file) {
@@ -47,7 +47,7 @@ impl WaybarPinner {
             return;
         }
         let runtime_dir = env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
-        let pinned_file = PathBuf::from(&runtime_dir).join("waybar-pinned");
+        let pinned_file = PathBuf::from(&runtime_dir).join("waybar-popup-pin");
         let pid_file = PathBuf::from(&runtime_dir).join("waybar-autohide.pid");
 
         let _ = fs::remove_file(&pinned_file);
@@ -171,6 +171,7 @@ enum AudioAction {
     },
     Profile {
         card: String,
+        alsa_card: Option<String>,
         profile: String,
         sink_pattern: String,
     },
@@ -183,6 +184,122 @@ struct AudioTarget {
     icon: String,
     is_active: bool,
     action: AudioAction,
+}
+
+fn extract_id(val: Option<&Value>) -> Option<String> {
+    val.and_then(|v| {
+        if let Some(s) = v.as_str() {
+            let trimmed = s.trim_matches('"').trim();
+            if !trimmed.is_empty() {
+                Some(trimmed.to_string())
+            } else {
+                None
+            }
+        } else if let Some(n) = v.as_i64() {
+            Some(n.to_string())
+        } else if let Some(u) = v.as_u64() {
+            Some(u.to_string())
+        } else {
+            None
+        }
+    })
+}
+
+fn find_node_id_by_sink_name(sink_name: &str) -> Option<String> {
+    if let Ok(output) = Command::new("pactl")
+        .args(["-f", "json", "list", "sinks"])
+        .output()
+    {
+        if let Ok(val) = serde_json::from_slice::<Value>(&output.stdout) {
+            if let Some(arr) = val.as_array() {
+                for s in arr {
+                    if s.get("name").and_then(|v| v.as_str()) == Some(sink_name) {
+                        if let Some(id) =
+                            extract_id(s.get("properties").and_then(|p| p.get("object.id")))
+                        {
+                            return Some(id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn find_best_profile(
+    profiles: &serde_json::Map<String, Value>,
+    keyword: &str,
+    active_prof: &str,
+) -> Option<String> {
+    let kw_lower = keyword.to_lowercase();
+    let candidates: Vec<&String> = profiles
+        .keys()
+        .filter(|k| k.to_lowercase().contains(&kw_lower))
+        .collect();
+
+    if candidates.is_empty() {
+        return None;
+    }
+
+    if active_prof.contains("Headset") {
+        if let Some(matched) = candidates.iter().find(|k| k.contains("Headset")) {
+            return Some((*matched).clone());
+        }
+    } else if active_prof.contains("Mic2") {
+        if let Some(matched) = candidates.iter().find(|k| k.contains("Mic2")) {
+            return Some((*matched).clone());
+        }
+    }
+
+    Some(candidates[0].clone())
+}
+
+fn is_waybar_bottom() -> bool {
+    let mut config_paths = Vec::new();
+    if let Ok(cfg) = env::var("XDG_CONFIG_HOME") {
+        config_paths.push(PathBuf::from(cfg).join("waybar/config"));
+    }
+    if let Ok(home) = env::var("HOME") {
+        config_paths.push(PathBuf::from(&home).join(".config/waybar/config"));
+        config_paths.push(PathBuf::from(&home).join("Project/hyperland/waybar/config"));
+    }
+
+    for path in config_paths {
+        if let Ok(content) = fs::read_to_string(&path) {
+            for line in content.lines() {
+                let trimmed = line.trim();
+                if trimmed.starts_with("\"position\"") {
+                    if trimmed.contains("\"bottom\"") {
+                        return true;
+                    }
+                    if trimmed.contains("\"top\"") {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback: check hyprctl layers
+    if let Ok(output) = Command::new("hyprctl").arg("layers").output() {
+        if let Ok(text) = String::from_utf8(output.stdout) {
+            for line in text.lines() {
+                if line.contains("namespace: waybar") {
+                    if let Some(idx) = line.find("xywh:") {
+                        let parts: Vec<&str> = line[idx + 5..].split_whitespace().collect();
+                        if parts.len() >= 4 {
+                            if let Ok(y) = parts[1].parse::<i32>() {
+                                return y > 200;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    false
 }
 
 fn detect_audio_targets() -> Vec<AudioTarget> {
@@ -230,10 +347,7 @@ fn detect_audio_targets() -> Vec<AudioTarget> {
         if bus == "bluetooth" || name.to_lowercase().contains("bluez") {
             let key = format!("sink:{}", name);
             seen_keys.insert(key);
-            let object_id = props
-                .and_then(|p| p.get("object.id"))
-                .and_then(|id| id.as_str().or_else(|| id.as_i64().map(|_| "")))
-                .map(|s| s.to_string());
+            let object_id = extract_id(props.and_then(|p| p.get("object.id")));
 
             targets.push(AudioTarget {
                 name: desc.to_string(),
@@ -256,18 +370,18 @@ fn detect_audio_targets() -> Vec<AudioTarget> {
             .and_then(|v| v.as_str())
             .unwrap_or("");
         let profiles = c.get("profiles").and_then(|v| v.as_object());
+        let alsa_card = c
+            .get("properties")
+            .and_then(|p| p.get("alsa.id").or_else(|| p.get("alsa.card")))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
 
         let mut speaker_prof = None;
         let mut headphones_prof = None;
 
         if let Some(profs) = profiles {
-            for pname in profs.keys() {
-                if pname.contains("Speaker") && speaker_prof.is_none() {
-                    speaker_prof = Some(pname.clone());
-                } else if pname.contains("Headphone") && headphones_prof.is_none() {
-                    headphones_prof = Some(pname.clone());
-                }
-            }
+            speaker_prof = find_best_profile(profs, "Speaker", active_prof);
+            headphones_prof = find_best_profile(profs, "Headphone", active_prof);
         }
 
         if let Some(sp) = speaker_prof {
@@ -282,6 +396,7 @@ fn detect_audio_targets() -> Vec<AudioTarget> {
                 is_active,
                 action: AudioAction::Profile {
                     card: cname.to_string(),
+                    alsa_card: alsa_card.clone(),
                     profile: sp,
                     sink_pattern: "Speaker".to_string(),
                 },
@@ -300,6 +415,7 @@ fn detect_audio_targets() -> Vec<AudioTarget> {
                 is_active,
                 action: AudioAction::Profile {
                     card: cname.to_string(),
+                    alsa_card: alsa_card.clone(),
                     profile: hp,
                     sink_pattern: "Headphone".to_string(),
                 },
@@ -335,9 +451,7 @@ fn detect_audio_targets() -> Vec<AudioTarget> {
             let key = format!("sink:{}", name);
             if !seen_keys.contains(&key) {
                 seen_keys.insert(key);
-                let object_id = props
-                    .and_then(|p| p.get("object.id"))
-                    .map(|v| v.to_string());
+                let object_id = extract_id(props.and_then(|p| p.get("object.id")));
                 targets.push(AudioTarget {
                     name: "External Display".to_string(),
                     subtitle: "HDMI / DisplayPort".to_string(),
@@ -369,9 +483,7 @@ fn detect_audio_targets() -> Vec<AudioTarget> {
             let key = format!("sink:{}", name);
             if !seen_keys.contains(&key) {
                 seen_keys.insert(key);
-                let object_id = props
-                    .and_then(|p| p.get("object.id"))
-                    .map(|v| v.to_string());
+                let object_id = extract_id(props.and_then(|p| p.get("object.id")));
                 targets.push(AudioTarget {
                     name: desc.to_string(),
                     subtitle: "USB Audio Device".to_string(),
@@ -434,12 +546,35 @@ fn switch_audio(action: AudioAction) {
     match action {
         AudioAction::Profile {
             card,
+            alsa_card,
             profile,
             sink_pattern,
         } => {
             let _ = Command::new("pactl")
                 .args(["set-card-profile", &card, &profile])
                 .status();
+
+            // Hardware codec unmute via ALSA for physical speaker/headphone
+            if let Some(ref acard) = alsa_card {
+                if sink_pattern.to_lowercase().contains("speaker") {
+                    let _ = Command::new("amixer")
+                        .args(["-c", acard, "sset", "Speaker", "unmute"])
+                        .status();
+                    let _ = Command::new("amixer")
+                        .args(["-c", acard, "sset", "Speaker", "90%"])
+                        .status();
+                    let _ = Command::new("amixer")
+                        .args(["-c", acard, "sset", "Master", "unmute"])
+                        .status();
+                } else if sink_pattern.to_lowercase().contains("headphone") {
+                    let _ = Command::new("amixer")
+                        .args(["-c", acard, "sset", "Headphone", "unmute"])
+                        .status();
+                    let _ = Command::new("amixer")
+                        .args(["-c", acard, "sset", "Master", "unmute"])
+                        .status();
+                }
+            }
 
             let pattern = sink_pattern.to_lowercase();
             let start = Instant::now();
@@ -452,15 +587,15 @@ fn switch_audio(action: AudioAction) {
                         if let Some(arr) = val.as_array() {
                             for s in arr {
                                 let s_name = s.get("name").and_then(|v| v.as_str()).unwrap_or("");
-                                let s_desc = s.get("description").and_then(|v| v.as_str()).unwrap_or("");
+                                let s_desc =
+                                    s.get("description").and_then(|v| v.as_str()).unwrap_or("");
                                 if s_name.to_lowercase().contains(&pattern)
                                     || s_desc.to_lowercase().contains(&pattern)
                                 {
                                     target_sink = Some(s_name.to_string());
-                                    target_id = s
-                                        .get("properties")
-                                        .and_then(|p| p.get("object.id"))
-                                        .map(|v| v.to_string());
+                                    target_id = extract_id(
+                                        s.get("properties").and_then(|p| p.get("object.id")),
+                                    );
                                     break;
                                 }
                             }
@@ -480,16 +615,24 @@ fn switch_audio(action: AudioAction) {
     }
 
     if let Some(ref sink) = target_sink {
+        // Set default sink via pactl
         let _ = Command::new("pactl")
             .args(["set-default-sink", sink])
             .status();
 
+        // If target_id was not in properties, look it up
+        if target_id.is_none() {
+            target_id = find_node_id_by_sink_name(sink);
+        }
+
+        // Set default in WirePlumber using clean numeric ID
         if let Some(ref id) = target_id {
             let _ = Command::new("wpctl")
                 .args(["set-default", id])
                 .status();
         }
 
+        // Move active streams to the newly selected sink
         move_all_streams(sink);
 
         let safe_vol = cur_vol.min(1.0);
@@ -500,20 +643,135 @@ fn switch_audio(action: AudioAction) {
             let _ = Command::new("wpctl")
                 .args(["set-mute", id, if cur_muted { "1" } else { "0" }])
                 .status();
-        } else {
-            let _ = Command::new("pactl")
-                .args(["set-sink-volume", sink, &format!("{}%", (safe_vol * 100.0) as i32)])
-                .status();
-            let _ = Command::new("pactl")
-                .args(["set-sink-mute", sink, if cur_muted { "1" } else { "0" }])
-                .status();
         }
+
+        let _ = Command::new("pactl")
+            .args([
+                "set-sink-volume",
+                sink,
+                &format!("{}%", (safe_vol * 100.0) as i32),
+            ])
+            .status();
+        let _ = Command::new("pactl")
+            .args(["set-sink-mute", sink, if cur_muted { "1" } else { "0" }])
+            .status();
     }
 
     // Trigger instant Waybar refresh (SIGRTMIN+8)
     let _ = Command::new("pkill")
         .args(["-RTMIN+8", "waybar"])
         .status();
+}
+
+fn get_cursor_pos() -> Option<(i32, i32)> {
+    if let Ok(output) = Command::new("hyprctl").arg("cursorpos").output() {
+        if let Ok(text) = String::from_utf8(output.stdout) {
+            let parts: Vec<&str> = text.trim().split(',').collect();
+            if parts.len() == 2 {
+                if let (Ok(x), Ok(y)) = (
+                    parts[0].trim().parse::<i32>(),
+                    parts[1].trim().parse::<i32>(),
+                ) {
+                    return Some((x, y));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn trigger_exit() {
+    unsafe {
+        libc::kill(std::process::id() as i32, libc::SIGTERM);
+    }
+}
+
+fn spawn_outside_click_listener(
+    is_bottom: bool,
+    card_width: i32,
+    margin_end: i32,
+    card_height: i32,
+) {
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(250));
+
+        let mut screen_w = 1920;
+        let mut screen_h = 1080;
+        if let Ok(output) = Command::new("hyprctl").args(["monitors", "-j"]).output() {
+            if let Ok(val) = serde_json::from_slice::<Value>(&output.stdout) {
+                if let Some(arr) = val.as_array() {
+                    for m in arr {
+                        if m.get("focused").and_then(|v| v.as_bool()) == Some(true) {
+                            if let Some(w) = m.get("width").and_then(|v| v.as_i64()) {
+                                screen_w = w as i32;
+                            }
+                            if let Some(h) = m.get("height").and_then(|v| v.as_i64()) {
+                                screen_h = h as i32;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        let x1 = screen_w - card_width - margin_end;
+        let x2 = screen_w - margin_end;
+        let (y1, y2) = if is_bottom {
+            let y_end = screen_h - 42 - 8;
+            (y_end - card_height, y_end)
+        } else {
+            let y_start = 42 + 8;
+            (y_start, y_start + card_height)
+        };
+
+        if let Ok(mut file) = fs::File::open("/dev/input/mice") {
+            use std::io::Read;
+            let mut buf = [0u8; 3];
+            while file.read_exact(&mut buf).is_ok() {
+                let flags = buf[0];
+                if (flags & 0x07) != 0 {
+                    if let Some((cx, cy)) = get_cursor_pos() {
+                        let inside = cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2;
+                        let is_waybar_audio_btn = if is_bottom {
+                            cx >= x1 && cx <= screen_w && cy >= screen_h - 42
+                        } else {
+                            cx >= x1 && cx <= screen_w && cy <= 42
+                        };
+                        if !inside && !is_waybar_audio_btn {
+                            trigger_exit();
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+fn spawn_hyprland_event_listener() {
+    thread::spawn(move || {
+        let his = env::var("HYPRLAND_INSTANCE_SIGNATURE").unwrap_or_default();
+        let runtime_dir = env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
+        let sock_path = format!("{}/hypr/{}/.socket2.sock", runtime_dir, his);
+
+        use std::io::{BufRead, BufReader};
+        use std::os::unix::net::UnixStream;
+
+        if let Ok(stream) = UnixStream::connect(&sock_path) {
+            let reader = BufReader::new(stream);
+            for line in reader.lines().flatten() {
+                if line.starts_with("activewindow>>")
+                    || line.starts_with("workspace>>")
+                    || line.starts_with("focusedmon>>")
+                    || line.starts_with("closewindow>>")
+                {
+                    trigger_exit();
+                    break;
+                }
+            }
+        }
+    });
 }
 
 extern "C" fn sig_handler(_: libc::c_int) {
@@ -548,46 +806,34 @@ fn main() {
     });
 
     app.connect_activate(|app| {
+        let is_bottom = is_waybar_bottom();
+
         let win = gtk4::ApplicationWindow::new(app);
         win.init_layer_shell();
         win.set_layer(Layer::Top);
-        win.set_anchor(Edge::Top, true);
-        win.set_anchor(Edge::Bottom, true);
-        win.set_anchor(Edge::Left, true);
+        win.set_anchor(Edge::Left, false);
         win.set_anchor(Edge::Right, true);
+
+        if is_bottom {
+            win.set_anchor(Edge::Bottom, true);
+            win.set_anchor(Edge::Top, false);
+            win.set_margin(Edge::Bottom, 8);
+        } else {
+            win.set_anchor(Edge::Top, true);
+            win.set_anchor(Edge::Bottom, false);
+            win.set_margin(Edge::Top, 8);
+        }
+        win.set_margin(Edge::Right, 60);
+
         win.set_keyboard_mode(KeyboardMode::OnDemand);
         win.set_namespace("audio-switcher");
-
-        // Transparent backdrop
-        let backdrop = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        backdrop.set_widget_name("backdrop");
-        backdrop.set_hexpand(true);
-        backdrop.set_vexpand(true);
-
-        let app_clone = app.clone();
-        let click_ctrl = gtk4::GestureClick::new();
-        click_ctrl.connect_pressed(move |_, _, _, _| {
-            WaybarPinner::unpin();
-            app_clone.quit();
-        });
-        backdrop.add_controller(click_ctrl);
-
-        let outer_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        outer_box.set_halign(gtk4::Align::End);
-        outer_box.set_valign(gtk4::Align::End);
-        outer_box.set_margin_bottom(48);
-        outer_box.set_margin_end(60);
 
         let card = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
         card.set_widget_name("card");
         card.set_size_request(280, -1);
 
-        // Prevent click inside card from dismissing popup
-        let card_click = gtk4::GestureClick::new();
-        card_click.connect_pressed(|ctrl, _, _, _| {
-            ctrl.set_state(gtk4::EventSequenceState::Claimed);
-        });
-        card.add_controller(card_click);
+        spawn_outside_click_listener(is_bottom, 280, 60, 220);
+        spawn_hyprland_event_listener();
 
         // Header
         let hdr = gtk4::Label::new(Some("󰓃  Media Output"));
@@ -605,6 +851,7 @@ fn main() {
         for dev in targets {
             let btn = gtk4::Button::new();
             btn.add_css_class("device-row");
+            btn.set_cursor_from_name(Some("pointer"));
             if dev.is_active {
                 btn.add_css_class("active");
             }
@@ -668,9 +915,7 @@ fn main() {
             card.append(&btn);
         }
 
-        outer_box.append(&card);
-        backdrop.append(&outer_box);
-        win.set_child(Some(&backdrop));
+        win.set_child(Some(&card));
 
         let app_c2 = app.clone();
         let key_ctrl = gtk4::EventControllerKey::new();

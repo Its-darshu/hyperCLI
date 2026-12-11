@@ -80,8 +80,27 @@ if pgrep -x waybar >/dev/null; then
     sleep 0.05
 fi
 
-# Launch the new Waybar instance via Hyprland dispatch
-hyprctl dispatch exec -- waybar
+# Launch the new Waybar instance via Hyprland dispatch (with smooth slide preload if built)
+slide_lib=""
+cfg_waybar_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/waybar"
+for candidate in \
+    "$SCRIPT_DIR/libwaybar_slide.so" \
+    "$cfg_waybar_dir/libwaybar_slide.so" \
+    "$REPO_DIR/target/release/libwaybar_slide.so"; do
+    if [ -f "$candidate" ]; then
+        slide_lib="$candidate"
+        break
+    fi
+done
+
+# Update Hyprland slide direction layerrule to match new position
+hyprctl keyword layerrule "animation slide $new_pos, match:namespace waybar" >/dev/null 2>&1 || true
+
+if [ -n "$slide_lib" ]; then
+    hyprctl dispatch exec -- "env LD_PRELOAD='$slide_lib' waybar" >/dev/null 2>&1
+else
+    hyprctl dispatch exec -- waybar >/dev/null 2>&1
+fi
 
 # Wait for Waybar to launch
 for i in {1..20}; do

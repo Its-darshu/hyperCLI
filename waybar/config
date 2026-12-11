@@ -3,6 +3,8 @@
     "position": "bottom",
     "exclusive": false,
     "start_hidden": true,
+    "on-sigusr1": "hide",
+    "on-sigusr2": "show",
     "height": 42,
     "margin-top": 0,
     "margin-left": 0,

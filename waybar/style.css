@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════
-   Apple iOS Liquid Glass Theme — Waybar
-   Frosted glass surfaces, translucent blur, subtle highlights
+   Monochrome Black & White Liquid Glass Theme — Waybar
+   Frosted black glass surfaces, crisp white icons & neutral grays
    ══════════════════════════════════════════════════ */
 
 * {
@@ -25,27 +25,27 @@ window#waybar > box:backdrop,
     background-image:    none;
     border:              none;
     box-shadow:          none;
-    color:               #f1f5f9;
+    color:               #f5f5f5;
 }
 
 /* ── Liquid Glass Islands (Left, Center, Right) ─── */
 .modules-left,
 .modules-center,
 .modules-right {
-    background:    rgba(18, 18, 24, 0.62);
-    border:        1px solid rgba(255, 255, 255, 0.12);
+    background:    rgba(12, 12, 12, 0.72);
+    border:        1px solid rgba(255, 255, 255, 0.14);
     border-radius: 18px;
     padding:       2px 8px;
     margin:        3px 8px 5px 8px;
-    box-shadow:    0 4px 20px rgba(0, 0, 0, 0.35),
-                   inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    box-shadow:    0 4px 20px rgba(0, 0, 0, 0.45),
+                   inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* Subtle border highlight on hover for the glass island */
 .modules-left:hover,
 .modules-center:hover,
 .modules-right:hover {
-    border-color:  rgba(255, 255, 255, 0.18);
+    border-color:  rgba(255, 255, 255, 0.24);
 }
 
 /* ── Base Module Reset inside Glass Islands ──────── */
@@ -71,14 +71,14 @@ window#waybar > box:backdrop,
     border-radius:       8px;
     padding:             2px 6px;
     margin:              1px 1px;
-    color:               #e2e8f0;
+    color:               #efefef;
 }
 
-/* ── Workspaces (iOS Segmented Style) ────────────── */
+/* ── Workspaces (Monochrome Segmented Style) ─────── */
 #workspaces {
     padding:       0;
     margin-right:  6px;
-    border-right:  1px solid rgba(255, 255, 255, 0.10);
+    border-right:  1px solid rgba(255, 255, 255, 0.12);
     padding-right: 6px;
 }
 
@@ -86,7 +86,7 @@ window#waybar > box:backdrop,
     background:    transparent;
     border:        1px solid transparent;
     border-radius: 10px;
-    color:         rgba(255, 255, 255, 0.50);
+    color:         rgba(255, 255, 255, 0.48);
     font-size:     12px;
     font-weight:   500;
     padding:       2px 7px;
@@ -101,67 +101,67 @@ window#waybar > box:backdrop,
 }
 
 #workspaces button.active {
-    background:    rgba(255, 255, 255, 0.22);
-    border:        1px solid rgba(255, 255, 255, 0.35);
+    background:    #ffffff;
+    border:        1px solid #ffffff;
     border-radius: 10px;
-    color:         #ffffff;
+    color:         #0a0a0a;
     font-weight:   700;
-    box-shadow:    0 2px 6px rgba(0, 0, 0, 0.20),
-                   inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    box-shadow:    0 2px 8px rgba(0, 0, 0, 0.30);
 }
 
 #workspaces button.urgent {
-    background:    rgba(244, 63, 94, 0.30);
-    border:        1px solid rgba(244, 63, 94, 0.50);
+    background:    rgba(255, 255, 255, 0.28);
+    border:        1px solid rgba(255, 255, 255, 0.70);
     color:         #ffffff;
     font-weight:   700;
 }
 
 /* ── Window Title ───────────────────────────────── */
 #window {
-    color:         rgba(255, 255, 255, 0.85);
+    color:         rgba(255, 255, 255, 0.88);
     font-weight:   500;
     padding:       2px 8px;
 }
 
 /* ── Center Clock & Date ────────────────────────── */
 #clock {
-    color:         #f8fafc;
+    color:         #ffffff;
     font-weight:   600;
     font-size:     12.5px;
     padding:       2px 10px;
 }
 
 #clock:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
     border-radius: 10px;
 }
 
 /* ── Hardware Monitors ──────────────────────────── */
 #cpu {
-    color:         #93c5fd;
+    color:         #f0f0f0;
 }
 
 #cpu:hover,
 #memory:hover,
 #temperature:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
     color:         #ffffff;
 }
 
 #memory {
-    color:         #c4b5fd;
+    color:         #e5e5e5;
 }
 
 #temperature {
-    color:         #fdba74;
+    color:         #f0f0f0;
     margin-right:  4px;
     padding-right: 6px;
-    border-right:  1px solid rgba(255, 255, 255, 0.10);
+    border-right:  1px solid rgba(255, 255, 255, 0.12);
 }
 
 #temperature.critical {
-    color:         #f87171;
+    color:         #ffffff;
+    font-weight:   700;
     animation-name: blink;
     animation-duration: 0.8s;
     animation-timing-function: linear;
@@ -171,140 +171,142 @@ window#waybar > box:backdrop,
 
 /* ── Power Profile Indicator ────────────────────── */
 #power-profiles-daemon {
-    color:         #6ee7b7;
+    color:         #f5f5f5;
     font-size:     13.5px;
     padding:       2px 6px;
 }
 
 #power-profiles-daemon:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
+    color:         #ffffff;
 }
 
 #power-profiles-daemon.power-saver {
-    color:         #a7f3d0;
+    color:         #d4d4d4;
 }
 
 #power-profiles-daemon.balanced {
-    color:         #6ee7b7;
+    color:         #f0f0f0;
 }
 
 #power-profiles-daemon.performance {
-    color:         #fca5a5;
+    color:         #ffffff;
 }
 
 /* ── Connectivity (Network & Bluetooth) ─────────── */
 #network {
-    color:         #86efac;
+    color:         #f5f5f5;
     font-size:     13px;
     padding:       2px 6px;
 }
 
 #network:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
+    color:         #ffffff;
 }
 
 #network.disconnected {
-    color:         #f87171;
+    color:         rgba(255, 255, 255, 0.42);
 }
 
 #bluetooth {
-    color:         #93c5fd;
+    color:         #f5f5f5;
     font-size:     13px;
     padding:       2px 6px;
 }
 
 #bluetooth:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
+    color:         #ffffff;
 }
 
 #bluetooth.off {
-    color:         #64748b;
+    color:         rgba(255, 255, 255, 0.42);
 }
 
 /* ── Display Backlight ──────────────────────────── */
 #backlight {
-    color:         #fde047;
+    color:         #f5f5f5;
     margin-right:  4px;
     padding-right: 6px;
-    border-right:  1px solid rgba(255, 255, 255, 0.10);
+    border-right:  1px solid rgba(255, 255, 255, 0.12);
 }
 
 #backlight:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
     color:         #ffffff;
 }
 
 /* ── Wireplumber (Volume) ───────────────────────── */
 #wireplumber {
-    color:         #93c5fd;
+    color:         #f5f5f5;
 }
 
 #wireplumber:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
     color:         #ffffff;
 }
 
 #wireplumber.muted {
-    color:         #64748b;
+    color:         rgba(255, 255, 255, 0.42);
 }
 
-/* ── Audio Output Switcher (iOS Control Pill) ───── */
+/* ── Audio Output Switcher (Monochrome Control Pill) ─ */
 #custom-audio-switcher {
-    background:    rgba(255, 255, 255, 0.06);
-    border:        1px solid rgba(255, 255, 255, 0.12);
+    background:    rgba(255, 255, 255, 0.08);
+    border:        1px solid rgba(255, 255, 255, 0.18);
     border-radius: 8px;
-    color:         #38bdf8;
+    color:         #ffffff;
     padding:       1px 7px;
     margin:        1px 6px 1px 2px;
     font-size:     12px;
 }
 
 #custom-audio-switcher:hover {
-    background:    rgba(56, 189, 248, 0.20);
-    border-color:  rgba(56, 189, 248, 0.40);
+    background:    #ffffff;
+    border-color:  #ffffff;
+    color:         #0a0a0a;
+}
+
+#custom-audio-switcher.bluetooth,
+#custom-audio-switcher.headphones,
+#custom-audio-switcher.speaker,
+#custom-audio-switcher.hdmi {
     color:         #ffffff;
 }
 
-#custom-audio-switcher.bluetooth {
-    color:         #38bdf8;
-}
-
-#custom-audio-switcher.headphones {
-    color:         #a5b4fc;
-}
-
-#custom-audio-switcher.speaker {
-    color:         #e2e8f0;
-}
-
-#custom-audio-switcher.hdmi {
-    color:         #fdba74;
+#custom-audio-switcher.bluetooth:hover,
+#custom-audio-switcher.headphones:hover,
+#custom-audio-switcher.speaker:hover,
+#custom-audio-switcher.hdmi:hover {
+    color:         #0a0a0a;
 }
 
 /* ── Battery ────────────────────────────────────── */
 #battery {
-    color:         #86efac;
+    color:         #f5f5f5;
     margin-right:  4px;
     padding-right: 6px;
-    border-right:  1px solid rgba(255, 255, 255, 0.10);
+    border-right:  1px solid rgba(255, 255, 255, 0.12);
 }
 
 #battery:hover {
-    background:    rgba(255, 255, 255, 0.08);
+    background:    rgba(255, 255, 255, 0.10);
     color:         #ffffff;
 }
 
 #battery.charging,
 #battery.plugged {
-    color:         #4ade80;
+    color:         #ffffff;
 }
 
 #battery.warning:not(.charging) {
-    color:         #fde047;
+    color:         #d4d4d4;
 }
 
 #battery.critical:not(.charging) {
-    color:         #f87171;
+    color:         #ffffff;
+    font-weight:   700;
     animation-name: blink;
     animation-duration: 0.8s;
     animation-timing-function: linear;
@@ -313,15 +315,18 @@ window#waybar > box:backdrop,
 }
 
 @keyframes blink {
-    to { background: rgba(248, 113, 113, 0.22); }
+    to {
+        background: rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+    }
 }
 
 /* ── Dark / White Theme Toggle Button ────────────── */
 #custom-theme {
     background:    rgba(255, 255, 255, 0.08);
-    border:        1px solid rgba(255, 255, 255, 0.14);
+    border:        1px solid rgba(255, 255, 255, 0.18);
     border-radius: 10px;
-    color:         #fde047;
+    color:         #ffffff;
     font-size:     13px;
     font-weight:   700;
     padding:       2px 8px;
@@ -329,26 +334,28 @@ window#waybar > box:backdrop,
 }
 
 #custom-theme:hover {
-    background:    rgba(253, 224, 71, 0.20);
-    border-color:  rgba(253, 224, 71, 0.45);
-    color:         #ffffff;
-    box-shadow:    0 0 10px rgba(253, 224, 71, 0.25);
+    background:    #ffffff;
+    border-color:  #ffffff;
+    color:         #0a0a0a;
+    box-shadow:    0 0 10px rgba(255, 255, 255, 0.22);
 }
 
-#custom-theme.light {
-    color:         #f59e0b;
-}
-
+#custom-theme.light,
 #custom-theme.dark {
-    color:         #fde047;
+    color:         #ffffff;
 }
 
-/* ── iOS Control Center Power Button ────────────── */
+#custom-theme.light:hover,
+#custom-theme.dark:hover {
+    color:         #0a0a0a;
+}
+
+/* ── Monochrome Power Button ─────────────────────── */
 #custom-power {
-    background:    rgba(248, 113, 113, 0.12);
-    border:        1px solid rgba(248, 113, 113, 0.25);
+    background:    rgba(255, 255, 255, 0.10);
+    border:        1px solid rgba(255, 255, 255, 0.22);
     border-radius: 10px;
-    color:         #fca5a5;
+    color:         #ffffff;
     font-size:     13px;
     font-weight:   700;
     padding:       2px 8px;
@@ -356,23 +363,23 @@ window#waybar > box:backdrop,
 }
 
 #custom-power:hover {
-    background:    rgba(248, 113, 113, 0.28);
-    border-color:  rgba(248, 113, 113, 0.50);
-    color:         #ffffff;
-    box-shadow:    0 0 10px rgba(248, 113, 113, 0.25);
+    background:    #ffffff;
+    border-color:  #ffffff;
+    color:         #0a0a0a;
+    box-shadow:    0 0 10px rgba(255, 255, 255, 0.25);
 }
 
-/* ── iOS Frosted Glass Tooltips ──────────────────── */
+/* ── Monochrome Frosted Glass Tooltips ───────────── */
 tooltip {
-    background:    rgba(18, 18, 24, 0.88);
-    border:        1px solid rgba(255, 255, 255, 0.16);
+    background:    rgba(12, 12, 12, 0.92);
+    border:        1px solid rgba(255, 255, 255, 0.18);
     border-radius: 12px;
-    color:         #f8fafc;
+    color:         #ffffff;
     font-size:     12px;
     padding:       8px 12px;
-    box-shadow:    0 8px 24px rgba(0, 0, 0, 0.45);
+    box-shadow:    0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 tooltip label {
-    color:         #f8fafc;
+    color:         #ffffff;
 }

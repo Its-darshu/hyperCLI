@@ -58,6 +58,9 @@ if [ -f "$REPO_DIR/target/release/audio-switcher-popup" ]; then
     cp -f "$REPO_DIR/target/release/audio-switcher-popup" "$HOME/.config/hypr/scripts/waybar/audio-switcher-popup"
     ln -sf "waybar/audio-switcher-popup" "$HOME/.config/hypr/scripts/audio-switcher-popup"
 fi
+if [ -f "$REPO_DIR/target/release/libwaybar_slide.so" ]; then
+    cp -f "$REPO_DIR/target/release/libwaybar_slide.so" "$HOME/.config/hypr/scripts/waybar/libwaybar_slide.so"
+fi
 
 # Ensure all deployed scripts are executable
 chmod -R +x "$HOME/.config/hypr/scripts"

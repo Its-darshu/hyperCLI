@@ -21,6 +21,9 @@ cp -f "$REPO_DIR/target/release/window-switcher" "$HOME/.config/hypr/scripts/des
 cp -f "$REPO_DIR/target/release/window-switcher" "$HOME/.config/hypr/scripts/window-switcher"
 cp -f "$REPO_DIR/target/release/audio-switcher-popup" "$HOME/.config/hypr/scripts/waybar/audio-switcher-popup"
 cp -f "$REPO_DIR/target/release/audio-switcher-popup" "$HOME/.config/hypr/scripts/audio-switcher-popup"
+if [ -f "$REPO_DIR/target/release/libwaybar_slide.so" ]; then
+    cp -f "$REPO_DIR/target/release/libwaybar_slide.so" "$HOME/.config/hypr/scripts/waybar/libwaybar_slide.so"
+fi
 
 # Deploy scripts
 cp -f "$REPO_DIR/scripts/desktop/switcher.sh" "$HOME/.config/hypr/scripts/desktop/switcher.sh"
